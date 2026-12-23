@@ -9,7 +9,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="bn">
+ <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8973376726388654"
+     crossorigin="anonymous"></script>   <html lang="bn">
       <body className="bg-slate-950 text-white antialiased">{children}</body>
     </html>
   );
