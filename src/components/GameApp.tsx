@@ -137,7 +137,7 @@ export default function GameApp() {
 
   if (!booted) return <Boot onDone={onBooted} />;
 
-  if (stage === "play") return <GameView key={runKey} mapId={mapId} quality={resolveQuality(S.quality)} name={name || ch.name} onEnd={onEnd} gunBonus={gunBonus} defense={defense} skins={skins} sens={S.sens} lefty={S.lefty} btn={S.btn} />;
+  if (stage === "play") return <GameView key={runKey} mapId={mapId} quality={resolveQuality(S.quality)} name={name || ch.name} onEnd={onEnd} gunBonus={gunBonus} defense={defense} skins={skins} sens={S.sens} lefty={S.lefty} btn={S.btn} tps={S.tps} />;
 
   const lv = level(P.xp);
   const xpPct = Math.min(100, ((P.xp - lvlBase(lv)) / (lvlBase(lv + 1) - lvlBase(lv))) * 100);
@@ -331,6 +331,7 @@ export default function GameApp() {
                 <input type="range" min={mn} max={mx} step={st} value={S[k]} onChange={(e) => setSet({ [k]: Number(e.target.value) } as Partial<Settings>)} className="mt-1 w-full" />
               </label>
             ))}
+            <label className="mb-3 flex items-center justify-between text-sm"><span>থার্ড-পারসন ক্যামেরা (পেছন থেকে দেখা)</span><input type="checkbox" checked={S.tps} onChange={(ev) => setSet({ tps: ev.target.checked })} className="h-5 w-5" /></label>
             <label className="mb-3 flex items-center justify-between text-sm"><span>বাঁহাতি লেআউট (টাচ)</span><input type="checkbox" checked={S.lefty} onChange={(e) => setSet({ lefty: e.target.checked })} className="h-5 w-5" /></label>
             <p className="mb-3 text-xs text-slate-400">গ্রাফিক্স আর "অটো" থাকলে ফোনে লো, কম্পিউটারে হাই নেওয়া হয়। এটা লবির মাঝের বক্সে বদলানো যায়।</p>
             <button onClick={() => setShowSet(false)} className={`${btn} ${gold} w-full py-2.5`}>ঠিক আছে</button>

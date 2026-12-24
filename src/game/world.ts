@@ -31,6 +31,12 @@ const PAL: Record<BStyle, { walls?: number[]; roofs?: number[] }> = {
   villa: { walls: [0xfaf3e6, 0xf0e0d0, 0xe8f1f2], roofs: [0xb85a3a, 0xa04a2f] },
 };
 
+const MAP_PAL: Record<string, Partial<Record<BStyle, { walls?: number[]; roofs?: number[] }>>> = {
+  dhaka: { hut: { walls: [0xb85a3a, 0xc9a07a, 0xa86a4a], roofs: [0x8a8f96, 0x6f7f86] }, villa: { walls: [0xe3d9c6, 0xd9b08a], roofs: [0x8a8f96, 0xa0453a] } },
+  bandarban: { hut: { walls: [0xc9a36a, 0xb08a5a, 0x9c7a50], roofs: [0xb8a05a, 0x9a8a4a] }, shop: { walls: [0xb08a5a, 0xc9a36a, 0x8a9a76], roofs: [0x6b5a3a] }, villa: { walls: [0x8a6a42, 0xa88a5a], roofs: [0x4c6a48, 0x5d6a50] } },
+  coxs: { hut: { walls: [0xfbe9c6, 0xf3b59a, 0x9fd8e8], roofs: [0xd2652d, 0xc8502a] }, villa: { walls: [0xf7f1e3, 0xfbe9c6], roofs: [0xd2652d, 0xb84a30] }, shop: { walls: [0xf2d27a, 0x9fd8e8, 0xf3b59a, 0xf7f1e3], roofs: [0xd2652d] } },
+};
+
 export interface BuildingInfo {
   x: number;
   z: number;
@@ -194,7 +200,7 @@ export function buildWorld(map: MapDef, quality: "high" | "low"): World {
     const c = Math.round(Math.cos(a));
     const s = Math.round(Math.sin(a));
     const tf = (lx: number, lz: number): [number, number] => [cx + lx * c + lz * s, cz - lx * s + lz * c];
-    const pal = PAL[style];
+    const pal = { ...PAL[style], ...(MAP_PAL[map.id]?.[style] ?? {}) };
     const wallCol = (pal.walls ?? map.walls)[Math.floor(rng() * (pal.walls ?? map.walls).length)];
     const roofCol = (pal.roofs ?? map.roofs)[Math.floor(rng() * (pal.roofs ?? map.roofs).length)];
     const slabCol = 0x9a9a96;
@@ -349,6 +355,7 @@ export function buildWorld(map: MapDef, quality: "high" | "low"): World {
       const roofY = Y0 + floors * FH;
       if (style === "hut" || style === "villa" || style === "barn") for (let i = 0; i < 4; i++) add(-hw - 0.4, roofY + i * 0.45, -hd - 0.5 + i * 0.95, hw + 0.4, roofY + (i + 1) * 0.45, hd + 0.5 - i * 0.95, roofCol, false);
       if (style === "shop") { const ac = [0xd63a3a, 0x2f7fd6, 0xe0b020, 0x2e9b57][Math.floor(rng() * 4)]; add(dc - 2.4, Y0 + 2.5, hd, dc + 2.4, Y0 + 2.7, hd + 1.7, ac, false); add(-hw, roofY, hd - 0.4, hw, roofY + 0.9, hd, ac, false); }
+      if (map.id === "dhaka" && floors >= 2 && style !== "tower") add(-1, roofY, -1, 1, roofY + 1.4, 1, 0x2f6f9f);
       if (style === "tower") { add(-1.6, roofY, -1.6, 1.6, roofY + 2.2, 1.6, 0x6a6f75); add(-0.15, roofY + 2.2, -0.15, 0.15, roofY + 8, 0.15, 0x333333, false); }
       if (style === "warehouse" || style === "barn") for (let i = 0; i < 3; i++) add(hw + 0.8, base, hd - 4.5 + i * 1.4, hw + 2.6, base + 1.2 + (i % 2) * 0.9, hd - 3.3 + i * 1.4, 0x8a6a3a);
       if (style === "hospital") { const yc = Y0 + Math.min(floors * FH - 1.5, 4.5); add(-1.2, yc - 0.3, hd, 1.2, yc + 0.3, hd + 0.12, 0xd22b3a, false); add(-0.3, yc - 1.2, hd, 0.3, yc + 1.2, hd + 0.12, 0xd22b3a, false); }

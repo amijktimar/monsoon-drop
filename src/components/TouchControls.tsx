@@ -69,6 +69,7 @@ export default function TouchControls({ game, meds = 0, prompt = true, lefty = f
       <Btn label={crouch ? "🧍" : "🧎"} cls={`bottom-44 right-48 h-12 w-12 text-lg ${crouch ? "!bg-cyan-400/60" : ""}`} onPointerDown={() => { tap("KeyC"); setTimeout(() => setCrouch(!!game()?.crouch), 150); }} />
       <Btn label="🔫" cls="bottom-24 right-48 h-12 w-12 text-lg" onPointerDown={() => game()?.cycleWeapon(1)} />
       <Btn label="🧱" cls="bottom-6 right-[17.5rem] h-14 w-14 text-xl" onPointerDown={() => tap("KeyG")} />
+      <Btn label="👁" cls="right-52 top-3 h-11 w-11 text-lg" onPointerDown={() => tap("KeyV")} />
       <Btn label="🗺" cls="right-36 top-3 h-11 w-11 text-lg" onPointerDown={() => tap("KeyM")} />
       <div className="absolute inset-0 hidden place-items-center bg-black/80 p-8 text-center text-xl font-bold text-white portrait:grid">📱 ফোনটা আড়াআড়ি (landscape) করে ধরুন</div>
     </div>

@@ -90,24 +90,24 @@ export interface MapDef {
 export const MAPS: MapDef[] = [
   {
     id: "dhaka", name: "ঢাকা", desc: "শহর, নদী আর ঘন বাড়ি", seed: 11, base: 5, amp: 3, scale: 0.006, carve: "river",
-    sky: { top: 0x3f7fc4, horizon: 0xcfe0ec, fog: 0xc4d4de, fogD: 0.0042, sun: [0.5, 0.65, 0.35], sunColor: 0xfff1d6 },
-    ground: { low: 0x6b7a48, mid: 0x4f7a3a, high: 0x6c6a4c, sand: 0xb6a77a, pave: 0x8d8e90 },
+    sky: { top: 0x2f8cf0, horizon: 0xbfe0ff, fog: 0xcfe6f7, fogD: 0.0036, sun: [0.5, 0.65, 0.35], sunColor: 0xfff1d6 },
+    ground: { low: 0x7fb04a, mid: 0x4fa835, high: 0x7a9a55, sand: 0xc4b27d, pave: 0x8d8e90 },
     buildings: 46, trees: 230, treeKind: "round",
-    walls: [0xd9c9a8, 0xc89a7a, 0xbdb7a8, 0xa9b9a3, 0xd8b0a0], roofs: [0x7a3f35, 0x55606a, 0x6e5b44],
+    walls: [0xd9b08a, 0xb85a3a, 0xe3d9c6, 0xa8b8a0, 0xd88a6a], roofs: [0x8a8f96, 0x6e5b44, 0xa0453a],
   },
   {
     id: "bandarban", name: "বান্দরবান", desc: "পাহাড়, ঘন বন আর হ্রদ", seed: 23, base: 14, amp: 46, scale: 0.0052, carve: "lake",
-    sky: { top: 0x4f86b8, horizon: 0xdfe6dc, fog: 0xb8cbc4, fogD: 0.0058, sun: [-0.4, 0.55, 0.5], sunColor: 0xffe8c2 },
-    ground: { low: 0x4a6a35, mid: 0x3d6330, high: 0x7b7a60, sand: 0x9e9468, pave: 0x82837a },
+    sky: { top: 0x3a86d8, horizon: 0xcfeaf5, fog: 0xa8cfc0, fogD: 0.005, sun: [-0.4, 0.55, 0.5], sunColor: 0xffe8c2 },
+    ground: { low: 0x4f8a33, mid: 0x3f8a2c, high: 0x7f8a60, sand: 0xa8996a, pave: 0x82837a },
     buildings: 24, trees: 950, treeKind: "pine",
-    walls: [0xb89a72, 0x9c8668, 0xc7b79a, 0x8d9a86], roofs: [0x5d4a38, 0x4c5a48],
+    walls: [0xb08a5a, 0x9c7a50, 0xc9a36a, 0x8a9a76], roofs: [0xb8a05a, 0x9a8a4a, 0x6b5a3a],
   },
   {
     id: "coxs", name: "কক্সবাজার", desc: "সমুদ্রতট, বালিয়াড়ি আর নারকেল গাছ", seed: 37, base: 4.5, amp: 3.2, scale: 0.007, carve: "coast",
-    sky: { top: 0x2f86d0, horizon: 0xe8e2cc, fog: 0xd8dcd0, fogD: 0.0036, sun: [0.2, 0.7, -0.5], sunColor: 0xfff4d0 },
-    ground: { low: 0xc8b887, mid: 0x9a9f5a, high: 0x88905a, sand: 0xdccb97, pave: 0x9a9a98 },
+    sky: { top: 0x1f8fe8, horizon: 0xcdeeff, fog: 0xdbeef0, fogD: 0.0034, sun: [0.2, 0.7, -0.5], sunColor: 0xfff4d0 },
+    ground: { low: 0xd8c690, mid: 0x8dbd48, high: 0x7fa04a, sand: 0xefdfaa, pave: 0x9a9a98 },
     buildings: 30, trees: 380, treeKind: "palm",
-    walls: [0xeadfc6, 0x9fc7c7, 0xe6b98e, 0xf0e8d8], roofs: [0x9a4a38, 0x3f6f7a, 0x8a7a5a],
+    walls: [0xfbe9c6, 0x9fd8e8, 0xf3b59a, 0xf7f1e3, 0xf2d27a], roofs: [0xd2652d, 0xc8502a, 0xb84a30],
   },
   {
     id: "neon", name: "নিয়ন কোস্ট", desc: "সূর্যাস্ত, পাম গাছ আর নিয়ন শহর", seed: 53, base: 4.5, amp: 2.6, scale: 0.007, carve: "coast",

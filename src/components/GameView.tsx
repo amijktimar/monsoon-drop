@@ -15,7 +15,7 @@ function fmt(t: number) {
 
 const DIRS = ["উ", "উ-পূ", "পূ", "দ-পূ", "দ", "দ-প", "প", "উ-প"];
 
-export default function GameView({ mapId, quality, name, onEnd, gunBonus, defense, skins, sens, lefty, btn }: { mapId: string; quality: "high" | "low"; name: string; onEnd: (r: EndResult) => void; gunBonus?: Record<string, number>; defense?: number; skins?: Skins; sens?: number; lefty?: boolean; btn?: number }) {
+export default function GameView({ mapId, quality, name, onEnd, gunBonus, defense, skins, sens, lefty, btn, tps }: { mapId: string; quality: "high" | "low"; name: string; onEnd: (r: EndResult) => void; gunBonus?: Record<string, number>; defense?: number; skins?: Skins; sens?: number; lefty?: boolean; btn?: number; tps?: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const miniRef = useRef<HTMLCanvasElement>(null);
   const bigRef = useRef<HTMLCanvasElement>(null);
@@ -48,6 +48,7 @@ export default function GameView({ mapId, quality, name, onEnd, gunBonus, defens
           defense,
           skins,
           sens,
+          tps,
           onState: (s) => setHud(s),
           onEnd: (r) => endRef.current(r),
           onLock: (l) => setLocked(l),
@@ -87,6 +88,15 @@ export default function GameView({ mapId, quality, name, onEnd, gunBonus, defens
       {/* damage vignette */}
       {h && h.hurt > 0 && <div className="pointer-events-none absolute inset-0" style={{ boxShadow: `inset 0 0 160px 40px rgba(220,20,20,${Math.min(0.7, h.hurt * 1.4)})` }} />}
       {h && h.hp < 30 && h.hp > 0 && <div className="pointer-events-none absolute inset-0" style={{ boxShadow: "inset 0 0 120px 20px rgba(160,0,0,0.45)" }} />}
+      {h && h.tags.map((t, i) => (
+        <div key={`t${i}`} className="pointer-events-none absolute -translate-x-1/2 -translate-y-full text-center" style={{ left: `${t.x}%`, top: `${t.y}%` }}>
+          <div className="rounded bg-black/55 px-1.5 text-[11px] font-bold text-white">{t.name} <span className="text-amber-300">{t.hp}</span></div>
+          <div className="mx-auto mt-0.5 h-1 w-14 overflow-hidden rounded bg-black/60"><div className="h-full bg-red-500" style={{ width: `${Math.min(100, t.hp)}%` }} /></div>
+        </div>
+      ))}
+      {h && h.dmgn.map((n, i) => (
+        <div key={`d${i}`} className={`pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 font-black ${n.head ? "text-3xl text-red-500" : "text-2xl text-amber-300"}`} style={{ left: `${n.x}%`, top: `${n.y}%`, opacity: Math.max(0, n.f), textShadow: "0 0 4px #000, 0 0 8px #000" }}>{n.v}</div>
+      ))}
       {h && h.threats.map((t, i) => (
         <div key={i} className="pointer-events-none absolute left-1/2 top-1/2" style={{ transform: `translate(-50%,-50%) rotate(${t.a}rad) translateY(-${t.hit ? 150 : 130}px)`, opacity: Math.max(0, t.f) }}>
           <div className={t.hit ? "h-0 w-0 border-x-[16px] border-b-[30px] border-x-transparent border-b-red-500" : "h-0 w-0 border-x-[10px] border-b-[20px] border-x-transparent border-b-amber-400"} />

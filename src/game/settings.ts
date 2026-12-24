@@ -1,5 +1,5 @@
-export interface Settings { sens: number; vol: number; quality: "auto" | "low" | "high"; lefty: boolean; btn: number }
-export const DEFAULT_S: Settings = { sens: 1, vol: 0.55, quality: "auto", lefty: false, btn: 1 };
+export interface Settings { sens: number; vol: number; quality: "auto" | "low" | "high"; lefty: boolean; btn: number; tps: boolean }
+export const DEFAULT_S: Settings = { sens: 1, vol: 0.55, quality: "auto", lefty: false, btn: 1, tps: true };
 const KEY = "md_settings_v1";
 export function loadSettings(): Settings {
   try { return { ...DEFAULT_S, ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch { return DEFAULT_S; }

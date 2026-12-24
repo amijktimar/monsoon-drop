@@ -3,7 +3,7 @@ import { AMMO_LABEL, AMMO_PACK, BOT_NAMES, HELM_DUR, HELM_RED, LVL_NAME, MAPS, V
 import { buildWorld, type DoorObj, type World } from "./world";
 import { mkBox, moveBody, surfaceAt, type Body, type Box } from "./colliders";
 import { buildCharacter, buildCrate, buildGun, buildLootMesh, buildParachute, buildPlane, bx, tintGun, type CharRig } from "./models";
-import { ready, setAnim } from "./realchar";
+import { findBones, placeGun, poseArms, ready, setAnim } from "./realchar";
 import { setPan, engineSound, sfx } from "./sfx";
 import { windU } from "./realism";
 import { Vehicle } from "./vehicles";
@@ -42,6 +42,8 @@ export interface HudState {
   zoneOutside: boolean;
   prompt: string;
   threats: { a: number; f: number; hit: boolean }[];
+  tags: { x: number; y: number; name: string; hp: number }[];
+  dmgn: { x: number; y: number; v: number; head: boolean; f: number }[];
   toasts: string[];
   feed: string[];
   heading: number;
@@ -77,6 +79,7 @@ export interface GameOptions {
   defense?: number;
   skins?: Skins;
   sens?: number;
+  tps?: boolean;
   testRenderer?: unknown;
 }
 
@@ -262,12 +265,14 @@ export class Game {
     this.scene.add(this.flashLight);
     for (const d of this.world.doors) this.doorBase.set(d, d.group.rotation.y);
     this.spawnVehicles();
+    this.tps = this.opts.tps ?? true;
     if (ready("Soldier")) {
       const r = buildCharacter(0x3d5a80, 0x2b2f3a, 0xc68a62);
       r.helmet.visible = false;
       r.vest.visible = false;
       r.group.traverse((o) => { if ((o as THREE.Bone).isBone && /head$/i.test(o.name)) this.selfHead = o; });
       this.selfRig = r;
+      this.bones = findBones(r.group);
       this.scene.add(r.group);
     }
 
@@ -678,6 +683,14 @@ export class Game {
     }
     this.vmGun = g;
     this.vm.add(g);
+    if (this.tpsGun) this.scene.remove(this.tpsGun);
+    this.tpsGun = null;
+    if (def.cls !== "fist") {
+      const tg = buildGun(def);
+      if (this.opts.skins?.gun) tintGun(tg, this.opts.skins.gun);
+      this.scene.add(tg);
+      this.tpsGun = tg;
+    }
   }
 
   // ===================== combat core =====================
@@ -822,6 +835,7 @@ export class Game {
     } else {
       (target as Bot).onHit(src);
     }
+    if (src && src.isPlayer && !target.isPlayer) this.dmgNums.push({ x: target.x, y: target.y + 2.0, z: target.z, v: Math.max(1, Math.round(d)), head, t: 0 });
     if (src && src.isPlayer) {
       this.hitT = 0.3;
       this.hitHead = head;
@@ -1358,7 +1372,7 @@ export class Game {
     if (p.fireCd > 0 || p.reload > 0 || p.heal > 0 || p.swap > 0) return false;
     const cam = this.camera;
     const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion);
-    const eye = cam.position;
+    const eye = this.tpsNow ? cam.position.clone().addScaledVector(dir, this.tpsBack + 0.6) : cam.position;
     if (def.cls === "fist") {
       p.fireCd = 0.45;
       this.vmKick = 1.5;
@@ -1380,7 +1394,12 @@ export class Game {
     p.fireCd = 60 / def.rpm;
     const moving = Math.hypot(p.vx, p.vz) > 1.5;
     const spread = def.spread * 0.7 * (p.adsT > 0.5 ? 0.25 : 1) * (moving ? 1.2 : 1) * (p.grounded ? 1 : 2) + p.bloom * 0.22;
-    const origin = new THREE.Vector3(0.14, -0.12, -0.65).applyQuaternion(cam.quaternion).add(eye);
+    let origin = new THREE.Vector3(0.14, -0.12, -0.65).applyQuaternion(cam.quaternion).add(eye);
+    if (this.tpsNow && this.tpsGun) {
+      this.tpsGun.updateMatrixWorld(true);
+      origin = (this.tpsGun.userData.muzzle as THREE.Vector3).clone();
+      this.tpsGun.localToWorld(origin);
+    }
     this.fireRay(p, eye.x, eye.y, eye.z, dir.x, dir.y, dir.z, def, spread, origin);
     p.bloom = Math.min(3, p.bloom + 0.35);
     const rk = def.recoil * 0.0021 * (p.adsT > 0.5 ? 0.65 : 1);
@@ -1405,6 +1424,12 @@ export class Game {
   }
 
   // ===================== interaction prompt =====================
+  tps = true;
+  turnOff = -0.45;
+  tpsGun: THREE.Group | null = null;
+  tpsBack = 3;
+  bones: Record<string, THREE.Object3D> = {};
+  dmgNums: { x: number; y: number; z: number; v: number; head: boolean; t: number }[] = [];
   selfRig: CharRig | null = null;
   selfHead: THREE.Object3D | null = null;
   curPoi = "";
@@ -1485,21 +1510,61 @@ export class Game {
     return out.slice(0, 8);
   }
 
+  private get tpsNow() {
+    const p = this.p;
+    return this.tps && p.phase === "ground" && p.alive && !this.drive && !this.vault && !(p.adsT > 0.85 && this.zoomLevel() >= 2);
+  }
+
+  private tagList() {
+    const p = this.p;
+    if (p.phase !== "ground") return [];
+    const out: { x: number; y: number; name: string; hp: number; d: number }[] = [];
+    const v = new THREE.Vector3();
+    for (const b of this.bots) {
+      if (!b.alive || b.phase !== "ground") continue;
+      const d = Math.hypot(b.x - p.x, b.z - p.z);
+      if (d > 60) continue;
+      v.set(b.x, b.y + 2.15, b.z).project(this.camera);
+      if (v.z > 1 || Math.abs(v.x) > 1.05 || Math.abs(v.y) > 1.05) continue;
+      out.push({ x: (v.x * 0.5 + 0.5) * 100, y: (-v.y * 0.5 + 0.5) * 100, name: b.name, hp: Math.max(0, Math.round(b.hp)), d });
+    }
+    return out.sort((a, b) => a.d - b.d).slice(0, 5);
+  }
+
+  private dmgList() {
+    const out: { x: number; y: number; v: number; head: boolean; f: number }[] = [];
+    const v = new THREE.Vector3();
+    for (const n of this.dmgNums) {
+      v.set(n.x, n.y + n.t * 0.9, n.z).project(this.camera);
+      if (v.z > 1) continue;
+      out.push({ x: (v.x * 0.5 + 0.5) * 100, y: (-v.y * 0.5 + 0.5) * 100, v: n.v, head: n.head, f: 1 - n.t / 0.9 });
+    }
+    return out;
+  }
+
   private updateSelf(dt: number) {
     const r = this.selfRig;
     if (!r) return;
     const p = this.p;
+    if (this.pressed.has("KeyV")) this.tps = !this.tps;
+    const tps = this.tpsNow;
     const show = p.phase === "ground" && p.alive && !this.drive && !this.vault;
     r.group.visible = show;
+    if (this.tpsGun) this.tpsGun.visible = show && tps;
     if (!show) return;
     const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw);
-    r.group.position.set(p.x - fx * 0.2, p.y, p.z - fz * 0.2);
-    r.group.rotation.y = p.yaw;
-    r.group.scale.set(1, this.crouch ? 0.8 : 1, 1);
+    const off = tps ? 0 : 0.2;
+    r.group.position.set(p.x - fx * off, p.y, p.z - fz * off);
     const spd = Math.hypot(p.vx, p.vz);
+    r.group.rotation.y = p.yaw + (tps ? this.turnOff * (1 - Math.min(1, spd / 3)) : 0);
+    r.group.scale.set(1, this.crouch ? 0.8 : 1, 1);
     setAnim(r, spd > 3.8 ? "run" : spd > 0.5 ? "walk" : "idle");
     r.mixer?.update(dt);
-    this.selfHead?.scale.setScalar(0.001);
+    this.selfHead?.scale.setScalar(tps ? 1 : 0.001);
+    if (tps && this.tpsGun) {
+      poseArms(this.bones, p.yaw, p.pitch);
+      placeGun(this.tpsGun, this.bones, p.yaw, p.pitch);
+    }
   }
 
   private checkPoi() {
@@ -1531,6 +1596,8 @@ export class Game {
   }
 
   private updateDeadChutes(dt: number) {
+    for (const n of this.dmgNums) n.t += dt;
+    this.dmgNums = this.dmgNums.filter((n) => n.t < 0.9);
     for (const d of this.dmgSrc) d.t += dt;
     this.dmgSrc = this.dmgSrc.filter((d) => d.t < 2.5);
     for (let i = this.deadChutes.length - 1; i >= 0; i--) {
@@ -1917,6 +1984,22 @@ export class Game {
       cam.position.set(p.x, p.camY + (p.phase === "dead" ? 0.4 : this.eyeH), p.z);
     }
     cam.rotation.set(pitch, yaw, 0);
+    const tpsNow = this.tpsNow;
+    if (tpsNow) {
+      const dist = 3.2 - p.adsT * 1.4, side = 1.0 - p.adsT * 0.45, cp = Math.cos(pitch);
+      const f = new THREE.Vector3(-Math.sin(yaw) * cp, Math.sin(pitch), -Math.cos(yaw) * cp);
+      const rt = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+      const pv = new THREE.Vector3(p.x, p.camY + (this.crouch ? 1.15 : 1.55), p.z);
+      const des = pv.clone().addScaledVector(f, -dist).addScaledVector(rt, side);
+      des.y += 0.15;
+      let tt = 1;
+      for (let s = 1; s <= 10; s++) {
+        const k = s / 10, x = pv.x + (des.x - pv.x) * k, y = pv.y + (des.y - pv.y) * k, z = pv.z + (des.z - pv.z) * k;
+        if (this.terrain.height(x, z) + 0.3 > y || this.cols.blocked(x, z, y - 0.3, 0.15, 0.6)) { tt = (s - 1) / 10; break; }
+      }
+      cam.position.set(pv.x + (des.x - pv.x) * tt, pv.y + (des.y - pv.y) * tt, pv.z + (des.z - pv.z) * tt);
+      this.tpsBack = Math.max(0.5, cam.position.distanceTo(pv));
+    }
     if (this.vault) cam.rotation.z = Math.sin(this.vault.t * Math.PI * 2) * 0.08;
     if (this.drive) {
       const v = this.drive;
@@ -1926,7 +2009,7 @@ export class Game {
     this.world.update(0, this.time, cam.position);
 
     // viewmodel
-    const showVm = p.phase === "ground" && !this.drive && !(p.adsT > 0.85 && this.zoomLevel() >= 2);
+    const showVm = p.phase === "ground" && !this.drive && !tpsNow && !(p.adsT > 0.85 && this.zoomLevel() >= 2);
     this.vm.visible = showVm;
     if (showVm) {
       const def = this.curSlot().def;
@@ -2021,6 +2104,8 @@ export class Game {
       zoneTimer: Math.max(0, Math.ceil(z.timer)),
       zoneOutside: this.zoneOutside(p.x, p.z) > 0 && p.phase !== "plane",
       threats: this.threatList(),
+      tags: this.tagList(),
+      dmgn: this.dmgList(),
       prompt: this.promptText,
       toasts: this.toasts.map((t) => t.text),
       feed: this.feed.map((t) => t.text),
