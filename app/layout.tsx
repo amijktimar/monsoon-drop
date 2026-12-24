@@ -1,0 +1,16 @@
+import type { Metadata } from "next";
+import type { ReactNode } from "react";
+import "./globals.css";
+
+export const metadata: Metadata = {
+  title: "মনসুন ড্রপ — ব্যাটল রয়্যাল",
+  description: "প্লেন থেকে ঝাঁপ দিন, লুট করুন, শেষ পর্যন্ত টিকে থাকুন। ব্রাউজারে 3D ব্যাটল রয়্যাল।",
+};
+
+export default function RootLayout({ children }: { children: ReactNode }) {
+  return (
+    <html lang="bn">
+      <body className="bg-slate-950 text-white antialiased">{children}</body>
+    </html>
+  );
+}
