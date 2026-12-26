@@ -34,6 +34,7 @@ const PAL: Record<BStyle, { walls?: number[]; roofs?: number[] }> = {
 const MAP_PAL: Record<string, Partial<Record<BStyle, { walls?: number[]; roofs?: number[] }>>> = {
   dhaka: { hut: { walls: [0xb85a3a, 0xc9a07a, 0xa86a4a], roofs: [0x8a8f96, 0x6f7f86] }, villa: { walls: [0xe3d9c6, 0xd9b08a], roofs: [0x8a8f96, 0xa0453a] } },
   bandarban: { hut: { walls: [0xc9a36a, 0xb08a5a, 0x9c7a50], roofs: [0xb8a05a, 0x9a8a4a] }, shop: { walls: [0xb08a5a, 0xc9a36a, 0x8a9a76], roofs: [0x6b5a3a] }, villa: { walls: [0x8a6a42, 0xa88a5a], roofs: [0x4c6a48, 0x5d6a50] } },
+  desert: { hut: { walls: [0xd8b88a, 0xc9a070, 0xe8d2a0], roofs: [0xb89a70, 0x9a7a52] }, shop: { walls: [0xe8c070, 0xd88a5a, 0xf0e0c0], roofs: [0xb89a70] }, villa: { walls: [0xf0e0c0, 0xe8d2a0], roofs: [0xc0603a, 0xa04a2f] }, tower: { walls: [0xd8b88a, 0xc9a070], roofs: [0x9a7a52] } },
   coxs: { hut: { walls: [0xfbe9c6, 0xf3b59a, 0x9fd8e8], roofs: [0xd2652d, 0xc8502a] }, villa: { walls: [0xf7f1e3, 0xfbe9c6], roofs: [0xd2652d, 0xb84a30] }, shop: { walls: [0xf2d27a, 0x9fd8e8, 0xf3b59a, 0xf7f1e3], roofs: [0xd2652d] } },
 };
 
@@ -558,7 +559,7 @@ export function buildWorld(map: MapDef, quality: "high" | "low"): World {
   })();
   const water = new THREE.Mesh(
     new THREE.PlaneGeometry(4000, 4000).rotateX(-Math.PI / 2),
-    new THREE.MeshStandardMaterial({ color: map.id === "neon" ? 0x1fb5c9 : map.id === "coxs" ? 0x2f9fb0 : map.id === "bandarban" ? 0x3a7f86 : 0x5a7f78, map: waterTex, transparent: true, opacity: 0.88, roughness: 0.18, metalness: 0.1 }),
+    new THREE.MeshStandardMaterial({ color: map.id === "neon" ? 0x1fb5c9 : map.id === "desert" ? 0x2fb5b0 : map.id === "coxs" ? 0x2f9fb0 : map.id === "bandarban" ? 0x3a7f86 : 0x5a7f78, map: waterTex, transparent: true, opacity: 0.88, roughness: 0.18, metalness: 0.1 }),
   );
   water.position.y = terrain.water - 0.35;
   scene.add(water);

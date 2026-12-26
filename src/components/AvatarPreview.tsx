@@ -35,6 +35,7 @@ export default function AvatarPreview({ charId, outfit }: { charId: string; outf
     sc.add(rig.group);
     let cur: THREE.Object3D = rig.group;
     let mixer: THREE.AnimationMixer | null = null;
+    let pose: (() => void) | undefined;
     let gone = false;
     const mname = c.model;
     preload(mname).then(() => {
@@ -44,7 +45,8 @@ export default function AvatarPreview({ charId, outfit }: { charId: string; outf
       sc.add(inst.root);
       cur = inst.root;
       mixer = inst.mixer;
-      setAnim(inst, mname === "Michelle" ? "sambadance" : "idle");
+      pose = inst.pose;
+      setAnim(inst, mname === "Michelle" ? "sambadance" : mname === "Robot" ? "dance" : "idle");
     });
     const clock = new THREE.Clock();
     const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.8, 0.06, 40), new THREE.MeshStandardMaterial({ color: 0x1f2937, metalness: 0.6, roughness: 0.3 }));
@@ -68,6 +70,7 @@ export default function AvatarPreview({ charId, outfit }: { charId: string; outf
       const s = t / 1000;
       cur.rotation.y = Math.PI + rot + (drag ? 0 : Math.sin(s * 0.6) * 0.55);
       mixer?.update(clock.getDelta());
+      pose?.();
       r.render(sc, cam);
     };
     raf = requestAnimationFrame(loop);

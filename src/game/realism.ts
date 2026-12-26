@@ -209,16 +209,37 @@ function broadleafGeo() {
   return mergeGeometries([paint(t, 0x5f4630, 0, 5, 0.7, 1.1), ...cr])!;
 }
 
+function cactusGeo() {
+  const cyl = (rt: number, rb: number, h: number) => new THREE.CylinderGeometry(rt, rb, h, 8, 1, false);
+  const parts: THREE.BufferGeometry[] = [];
+  const t = cyl(0.3, 0.38, 3.6); t.translate(0, 1.8, 0); parts.push(paint(t, 0x4f8a3c, 0, 3.6, 0.8, 1.1));
+  const topCap = new THREE.SphereGeometry(0.3, 8, 6); topCap.translate(0, 3.6, 0); parts.push(paint(topCap, 0x5a9a44, 3, 4, 0.9, 1.1));
+  for (const [s, y, up] of [[1, 1.7, 1.0], [-1, 2.3, 0.8]] as const) {
+    const h = cyl(0.2, 0.2, 0.9); h.rotateZ(Math.PI / 2); h.translate(s * 0.62, y, 0); parts.push(paint(h, 0x4f8a3c, 0, 4, 0.9, 1.05));
+    const v = cyl(0.19, 0.2, up); v.translate(s * 1.05, y + up / 2, 0); parts.push(paint(v, 0x56963f, 0, 4, 0.9, 1.1));
+  }
+  return mergeGeometries(parts)!;
+}
+function dryBushGeo() {
+  return mergeGeometries([blob(0.55, 0, 0.35, 0), blob(0.42, 0.45, 0.28, 0.15), blob(0.38, -0.4, 0.25, -0.2)].map((g) => paint(g, 0x9a8a52, 0, 0.9, 0.7, 1.15)))!;
+}
+function rockGeo() {
+  return mergeGeometries([blob(0.9, 0, 0.45, 0), blob(0.55, 0.9, 0.3, 0.2), blob(0.45, -0.7, 0.25, -0.3)].map((g) => paint(g, 0x8a7a6a, 0, 1.2, 0.65, 1.2)))!;
+}
+
 export function buildFlora(terrain: Terrain, rng: () => number, avoid: { x: number; z: number }[], mapId: string, quality: "high" | "low") {
   const group = new THREE.Group();
   const palmy = mapId === "neon" || mapId === "coxs";
   const q = quality === "high" ? 1 : 0.5;
-  const kinds: [THREE.BufferGeometry, number, number, number][] = [
-    [coconutGeo(), (palmy ? 170 : 40) * q, 0.03, 9.5],
-    [bananaGeo(), 70 * q, 0.05, 2.5],
-    [bushGeo(), 190 * q, 0.015, 1.2],
-    [broadleafGeo(), (palmy ? 30 : 120) * q, 0.01, 9],
-  ];
+  const kinds: [THREE.BufferGeometry, number, number, number][] =
+    mapId === "desert"
+      ? [[cactusGeo(), 130 * q, 0.004, 3.6], [dryBushGeo(), 210 * q, 0.012, 1.1], [rockGeo(), 100 * q, 0, 1], [coconutGeo(), 40 * q, 0.03, 9.5]]
+      : [
+          [coconutGeo(), (palmy ? 170 : 40) * q, 0.03, 9.5],
+          [bananaGeo(), 70 * q, 0.05, 2.5],
+          [bushGeo(), 190 * q, 0.015, 1.2],
+          [broadleafGeo(), (palmy ? 30 : 120) * q, 0.01, 9],
+        ];
   const lim = terrain.size / 2 - 10;
   const m4 = new THREE.Matrix4();
   const quat = new THREE.Quaternion();

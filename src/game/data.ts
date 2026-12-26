@@ -77,7 +77,7 @@ export interface MapDef {
   base: number;
   amp: number;
   scale: number;
-  carve: "river" | "lake" | "coast";
+  carve: "river" | "lake" | "coast" | "dunes";
   sky: { top: number; horizon: number; fog: number; fogD: number; sun: [number, number, number]; sunColor: number };
   ground: { low: number; mid: number; high: number; sand: number; pave: number };
   buildings: number;
@@ -115,6 +115,13 @@ export const MAPS: MapDef[] = [
     ground: { low: 0xc8b39a, mid: 0x7fa064, high: 0x7a7a60, sand: 0xf0d6ac, pave: 0x6b6874 },
     buildings: 36, trees: 420, treeKind: "palm",
     walls: [0xff9ec4, 0x7fe3e6, 0xffd1a1, 0xc7a6ff, 0xf6f0e6], roofs: [0xffffff, 0xd9a6c6, 0x57c5cf],
+  },
+  {
+    id: "desert", name: "মরুভূমি", desc: "তপ্ত বালির টিলা, ওয়েসিস আর পুরোনো কেল্লা", seed: 71, base: 6.0, amp: 3.0, scale: 0.006, carve: "dunes",
+    sky: { top: 0x2a86e8, horizon: 0xffe2b0, fog: 0xf0d7aa, fogD: 0.0038, sun: [0.5, 0.55, -0.4], sunColor: 0xfff0c0 },
+    ground: { low: 0xe3c78a, mid: 0xd9b878, high: 0xb98d55, sand: 0xf1dca2, pave: 0xa89a80 },
+    buildings: 34, trees: 90, treeKind: "palm",
+    walls: [0xe8d2a0, 0xd8b88a, 0xc9a070, 0xf0e0c0], roofs: [0xcdb48a, 0xb89a70, 0x9a7a52],
   },
 ];
 

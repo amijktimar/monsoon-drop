@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
 import { DEFAULT_S, loadSettings, resolveQuality, saveSettings, type Settings } from "@/game/settings";
-import { setVolume } from "@/game/sfx";
+import { setMusicVolume, setVolume, startMusic, stopMusic } from "@/game/sfx";
 import { preload } from "@/game/realchar";
 import { CHUTES, GUN_SKINS, WALLS, type Item } from "@/game/store";
 import AvatarPreview from "./AvatarPreview";
@@ -44,6 +44,7 @@ function Skyline() {
 
 function Boot({ onDone }: { onDone: () => void }) {
   const [pct, setPct] = useState(4);
+  const [ready, setReady] = useState(false);
   const tips = ["গাড়ি দিয়ে ধাক্কা দিলে শত্রুর ক্ষতি হয়", "ঢাল-দেয়াল (G) গুলি আটকায়", "জানালা টপকে ঢুকলে সময় বাঁচে", "জোনের বাইরে থাকলে HP কমে", "বাজার ও কারখানায় ভালো লুট মেলে"];
   const [tip] = useState(() => tips[Math.floor(Math.random() * tips.length)]);
   useEffect(() => {
@@ -51,19 +52,19 @@ function Boot({ onDone }: { onDone: () => void }) {
     let done = 0;
     const step = () => { done++; setPct(4 + done * 48); };
     Promise.all([preload("Soldier").then(step), preload("Michelle").then(step)]).then(() => {
-      const wait = Math.max(0, 1800 - (Date.now() - t0));
+      const wait = Math.max(0, 1500 - (Date.now() - t0));
       setPct(100);
-      setTimeout(onDone, wait);
+      setTimeout(() => setReady(true), wait);
     });
-  }, [onDone]);
+  }, []);
   return (
-    <main className="relative grid min-h-screen place-items-center overflow-hidden bg-gradient-to-b from-[#12062e] via-[#7a1f7a] to-[#ff8a5c] p-6 text-white">
+    <main onClick={() => { if (ready) { startMusic(); onDone(); } }} className={`relative grid min-h-screen place-items-center overflow-hidden bg-gradient-to-b from-[#12062e] via-[#7a1f7a] to-[#ff8a5c] p-6 text-white ${ready ? "cursor-pointer" : ""}`}>
       <Skyline />
       <div className="relative z-10 w-full max-w-md text-center">
         <div className="text-5xl font-black" style={{ textShadow: "0 0 18px #ff3d9a, 0 0 40px #19e3ff" }}>মনসুন <span className="text-fuchsia-400">ড্রপ</span></div>
         <div className="mt-1 text-sm text-cyan-200">ব্যাটল রয়্যাল · বাংলাদেশ</div>
         <div className="mt-10 h-3 overflow-hidden rounded-full bg-white/20"><div className="h-full rounded-full bg-gradient-to-r from-fuchsia-500 to-orange-400 transition-all duration-500" style={{ width: `${pct}%` }} /></div>
-        <div className="mt-2 text-xs text-slate-200">লোড হচ্ছে… {Math.min(100, Math.round(pct))}%</div>
+        {ready ? <div className="mt-3 animate-pulse text-lg font-black text-amber-300">👆 স্পর্শ করে প্রবেশ করুন</div> : <div className="mt-2 text-xs text-slate-200">লোড হচ্ছে… {Math.min(100, Math.round(pct))}%</div>}
         <div className="mt-6 rounded-xl bg-black/30 px-4 py-3 text-sm">💡 {tip}</div>
       </div>
     </main>
@@ -80,7 +81,9 @@ export default function GameApp() {
   const [showSet, setShowSet] = useState(false);
   const [booted, setBooted] = useState(false);
   const onBooted = useCallback(() => setBooted(true), []);
-  const setSet = (f: Partial<Settings>) => setS((p) => { const n = { ...p, ...f }; saveSettings(n); if (f.vol !== undefined) setVolume(n.vol); return n; });
+  const [viewId, setViewId] = useState("rafi");
+  const [pickedMap, setPickedMap] = useState("neon");
+  const setSet = (f: Partial<Settings>) => setS((p) => { const n = { ...p, ...f }; saveSettings(n); if (f.vol !== undefined) setVolume(n.vol); if (f.music !== undefined) setMusicVolume(n.music); return n; });
   const [result, setResult] = useState<(EndResult & { score?: number }) | null>(null);
   const [scores, setScores] = useState<ScoreRow[]>([]);
   const [runKey, setRunKey] = useState(0);
@@ -102,6 +105,7 @@ export default function GameApp() {
     const st = loadSettings();
     setS(st);
     setVolume(st.vol);
+    setMusicVolume(st.music);
     setTouch(window.matchMedia("(pointer: coarse)").matches);
     loadScores();
   }, [loadScores]);
@@ -112,23 +116,34 @@ export default function GameApp() {
       setStage("end");
       upd((n) => { n.coins += r.kills * 20 + (r.won ? 300 : Math.max(0, (31 - r.placement) * 4)); n.xp += 40 + r.kills * 15 + (r.won ? 150 : 0); const m = todayMis(n.mis); m.played += 1; m.kills += r.kills; m.sec += r.survivalSec; n.mis = m; });
       try {
-        const res = await fetch("/api/scores", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: name || "খেলোয়াড়", map: mapId, kills: r.kills, placement: r.placement, survivalSec: r.survivalSec }) });
+        const res = await fetch("/api/scores", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: name || "খেলোয়াড়", map: pickedMap, kills: r.kills, placement: r.placement, survivalSec: r.survivalSec }) });
         const d = (await res.json()) as { score?: number };
         setResult({ ...r, score: d.score });
         loadScores();
       } catch { /* ignore */ }
     },
-    [name, mapId, loadScores],
+    [name, pickedMap, loadScores],
   );
 
   const start = () => {
     try { if (!localStorage.getItem("md_tut")) { setShowTut(true); return; } } catch { /* ignore */ }
     try { localStorage.setItem("md_name", name); } catch { /* ignore */ }
+    setPickedMap(mapId === "random" ? MAPS[Math.floor(Math.random() * MAPS.length)].id : mapId);
     setRunKey((k) => k + 1);
     setStage("play");
   };
 
+  useEffect(() => {
+    if (!booted) return;
+    if (stage === "play") stopMusic();
+    else startMusic();
+  }, [booted, stage]);
+  useEffect(() => { setViewId(P.char); }, [P.char]);
+
   const ch = CHARS.find((c) => c.id === P.char) ?? CHARS[0];
+  const vc = CHARS.find((c) => c.id === viewId) ?? ch;
+  const vown = P.owned.includes(vc.id);
+  const voi = vown ? (P.outfit[vc.id] ?? 0) : 0;
   const oi = P.outfit[ch.id] ?? 0;
   const gunBonus = Object.fromEntries(GUN_CLASSES.map(([c]) => [c, 1 + 0.05 * (gunLv(P, c) - 1)]));
   const defense = 0.03 * (charLv(P, ch.id) - 1);
@@ -137,13 +152,12 @@ export default function GameApp() {
 
   if (!booted) return <Boot onDone={onBooted} />;
 
-  if (stage === "play") return <GameView key={runKey} mapId={mapId} quality={resolveQuality(S.quality)} name={name || ch.name} onEnd={onEnd} gunBonus={gunBonus} defense={defense} skins={skins} sens={S.sens} lefty={S.lefty} btn={S.btn} tps={S.tps} />;
+  if (stage === "play") return <GameView key={runKey} mapId={pickedMap} quality={resolveQuality(S.quality)} name={name || ch.name} onEnd={onEnd} gunBonus={gunBonus} defense={defense} skins={skins} sens={S.sens} lefty={S.lefty} btn={S.btn} tps={S.tps} difficulty={S.difficulty} />;
 
   const lv = level(P.xp);
   const xpPct = Math.min(100, ((P.xp - lvlBase(lv)) / (lvlBase(lv + 1) - lvlBase(lv))) * 100);
   const nd = nextDay(P);
-  const ownedList = CHARS.filter((c) => P.owned.includes(c.id));
-  const cycle = (d: number) => { const i = ownedList.findIndex((c) => c.id === ch.id); upd((n) => { n.char = ownedList[(i + d + ownedList.length) % ownedList.length].id; }); };
+  const cycle = (d: number) => { const i = CHARS.findIndex((c) => c.id === vc.id); setViewId(CHARS[(i + d + CHARS.length) % CHARS.length].id); };
   const btn = "rounded-lg px-3 py-2 text-sm lg:py-1.5 font-bold transition disabled:opacity-40";
   const gold = "bg-gradient-to-r from-fuchsia-500 to-orange-400 text-white shadow-[0_0_14px_#ff3d9a88] hover:brightness-110";
 
@@ -199,15 +213,27 @@ export default function GameApp() {
 
           <div className={`${mtab === "play" ? "flex" : "hidden"} flex-col gap-3 lg:flex`}>
             <Panel className="relative flex-1">
-              <div className="h-[46vh] min-h-[300px] lg:h-[520px]"><AvatarPreview charId={ch.id} outfit={oi} /></div>
+              <div className="h-[52vh] min-h-[340px] lg:h-[560px]"><AvatarPreview charId={vc.id} outfit={voi} /></div>
               <button onClick={() => cycle(-1)} className="absolute left-3 top-1/2 h-10 w-10 -translate-y-1/2 rounded-full bg-black/50 text-xl hover:bg-black/70">‹</button>
               <button onClick={() => cycle(1)} className="absolute right-3 top-1/2 h-10 w-10 -translate-y-1/2 rounded-full bg-black/50 text-xl hover:bg-black/70">›</button>
-              <div className="absolute inset-x-0 top-3 text-center"><div className="text-2xl font-black">{ch.name}</div><div className="text-xs text-cyan-300">{ch.tag} · {ch.outfits[oi][2]} · লেভেল {charLv(P, ch.id)}</div></div>
+              <div className="absolute inset-x-0 top-3 text-center"><div className="text-2xl font-black">{vc.name}{vown ? "" : " 🔒"}</div><div className="text-xs text-cyan-300">{vc.tag} · {vc.outfits[voi][2]}{vown ? ` · লেভেল ${charLv(P, vc.id)}` : ""}</div></div>
+              <div className="absolute inset-x-3 bottom-3 flex flex-col gap-2">
+                <div className="flex gap-1.5 overflow-x-auto pb-1">
+                  {CHARS.map((c) => (
+                    <button key={c.id} onClick={() => setViewId(c.id)} className={`shrink-0 rounded-full border px-3 py-1 text-xs font-bold ${c.id === vc.id ? "border-fuchsia-400 bg-fuchsia-500/40" : "border-white/20 bg-black/40"}`}>{P.owned.includes(c.id) ? "" : "🔒 "}{c.name}{c.id === P.char ? " ✔" : ""}</button>
+                  ))}
+                </div>
+                {vown ? (
+                  <button disabled={vc.id === P.char} onClick={() => upd((n) => { n.char = vc.id; })} className={`${btn} ${gold} w-full`}>{vc.id === P.char ? "✔ ব্যবহারে আছে" : "এই অবতার ব্যবহার করুন"}</button>
+                ) : (
+                  <button disabled={P.coins < vc.cost} onClick={() => upd((n) => { n.coins -= vc.cost; n.owned.push(vc.id); n.char = vc.id; })} className={`${btn} ${gold} w-full`}>🔒 কিনুন · 🪙 {vc.cost}{P.coins < vc.cost ? " (কয়েন কম)" : ""}</button>
+                )}
+              </div>
             </Panel>
             <Panel>
               <div className="grid gap-2 sm:grid-cols-3">
                 <input value={name} onChange={(e) => setName(e.target.value.slice(0, 16))} placeholder="আপনার নাম" className="rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-base outline-none focus:border-fuchsia-400" />
-                <select value={mapId} onChange={(e) => setMapId(e.target.value)} className="rounded-lg border border-white/15 bg-slate-900 px-3 py-2">{MAPS.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select>
+                <select value={mapId} onChange={(e) => setMapId(e.target.value)} className="rounded-lg border border-white/15 bg-slate-900 px-3 py-2"><option value="random">🎲 র‍্যান্ডম ম্যাপ</option>{MAPS.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select>
                 <select value={S.quality} onChange={(e) => setSet({ quality: e.target.value as Settings["quality"] })} className="rounded-lg border border-white/15 bg-slate-900 px-3 py-2"><option value="auto">অটো গ্রাফিক্স</option><option value="high">হাই গ্রাফিক্স</option><option value="low">লো গ্রাফিক্স</option></select>
               </div>
               <button onClick={start} className={`${btn} ${gold} mt-2 w-full py-3 text-xl`}>✈ ম্যাচ শুরু করুন</button>
@@ -326,11 +352,14 @@ export default function GameApp() {
         <div className="fixed inset-0 z-30 grid place-items-center bg-black/75 p-4">
           <div className="w-full max-w-sm rounded-2xl border border-fuchsia-400/40 bg-[#150a2e] p-5 text-white shadow-2xl">
             <h2 className="mb-3 text-xl font-black">⚙ সেটিংস</h2>
-            {([["sens", "ঘোরানোর সংবেদনশীলতা", 0.4, 2, 0.05], ["vol", "শব্দ", 0, 1, 0.05], ["btn", "টাচ বোতামের আকার", 0.8, 1.3, 0.05]] as const).map(([k, l, mn, mx, st]) => (
+            {([["sens", "ঘোরানোর সংবেদনশীলতা", 0.4, 2, 0.05], ["vol", "শব্দ ও ইফেক্ট", 0, 1, 0.05], ["music", "গানের আওয়াজ", 0, 1, 0.05], ["btn", "টাচ বোতামের আকার", 0.8, 1.3, 0.05]] as const).map(([k, l, mn, mx, st]) => (
               <label key={k} className="mb-3 block text-sm">{l}: <b>{S[k].toFixed(2)}</b>
                 <input type="range" min={mn} max={mx} step={st} value={S[k]} onChange={(e) => setSet({ [k]: Number(e.target.value) } as Partial<Settings>)} className="mt-1 w-full" />
               </label>
             ))}
+            <label className="mb-3 flex items-center justify-between text-sm"><span>বটের কঠিনতা</span>
+              <select value={S.difficulty} onChange={(ev) => setSet({ difficulty: ev.target.value as Settings["difficulty"] })} className="rounded-lg border border-white/15 bg-slate-900 px-2 py-1.5"><option value="easy">সহজ</option><option value="normal">মাঝারি</option><option value="hard">কঠিন</option></select>
+            </label>
             <label className="mb-3 flex items-center justify-between text-sm"><span>থার্ড-পারসন ক্যামেরা (পেছন থেকে দেখা)</span><input type="checkbox" checked={S.tps} onChange={(ev) => setSet({ tps: ev.target.checked })} className="h-5 w-5" /></label>
             <label className="mb-3 flex items-center justify-between text-sm"><span>বাঁহাতি লেআউট (টাচ)</span><input type="checkbox" checked={S.lefty} onChange={(e) => setSet({ lefty: e.target.checked })} className="h-5 w-5" /></label>
             <p className="mb-3 text-xs text-slate-400">গ্রাফিক্স আর "অটো" থাকলে ফোনে লো, কম্পিউটারে হাই নেওয়া হয়। এটা লবির মাঝের বক্সে বদলানো যায়।</p>

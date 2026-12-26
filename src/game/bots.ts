@@ -81,7 +81,7 @@ export class Bot implements Actor, Body {
     this.rig.group.rotation.order = "YXZ";
     this.rig.group.visible = false;
     g.scene.add(this.rig.group);
-    this.skill = 0.3 + r() * 0.55;
+    this.skill = (0.3 + r() * 0.55) * g.diff.skill;
   }
 
   private startAmmo(a: AmmoType) {
@@ -102,7 +102,7 @@ export class Bot implements Actor, Body {
       this.targetSeen = this.g.time;
       this.lastX = src.x;
       this.lastZ = src.z;
-      this.reactT = 0.25 + (1 - this.skill) * 0.4;
+      this.reactT = 0.25 + (1 - this.skill) * 0.4 + this.g.diff.react;
     }
   }
 
@@ -315,7 +315,7 @@ export class Bot implements Actor, Body {
     // ---- movement & combat ----
     let mx = 0;
     let mz = 0;
-    let speed = 4.6 * (0.9 + this.skill * 0.25);
+    let speed = 4.6 * (0.9 + this.skill * 0.25) * g.diff.speed;
     let jump = false;
     const tgt = this.target;
     const engaged = tgt && tgt.alive && this.seen && g.time - this.targetSeen < 1.0;
@@ -510,7 +510,7 @@ export class Bot implements Actor, Body {
       }
     }
     if (best) {
-      if (this.target !== best) this.reactT = 0.2 + (1 - this.skill) * 0.6;
+      if (this.target !== best) this.reactT = 0.2 + (1 - this.skill) * 0.6 + g.diff.react;
       this.target = best;
       this.seen = true;
       this.targetSeen = g.time;
@@ -543,7 +543,7 @@ export class Bot implements Actor, Body {
       this.goal = { x: this.lastX, z: this.lastZ, kind: "hunt" };
       return;
     }
-    if (this.hunt && g.time - this.hunt.t < 8 && this.skill > 0.5) {
+    if (this.hunt && g.time - this.hunt.t < g.diff.hunt && this.skill > 0.4) {
       this.goal = { x: this.hunt.x, z: this.hunt.z, kind: "hunt" };
       return;
     }

@@ -91,6 +91,97 @@ export function engineSound(speed: number | null) {
   eng.g.gain.setTargetAtTime(0.07 + Math.min(1, speed / 30) * 0.07, c.currentTime, 0.1);
 }
 
+// ---------- background music: the traditional folk tune "Bella Ciao" (own synth arrangement) ----------
+let musicGain: GainNode | null = null;
+let musicTimer: ReturnType<typeof setTimeout> | undefined;
+let musicVol = 0.6;
+const BEAT = 0.58;
+const hz = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
+const LINES: { n: [number, number][]; len: number; bass: [number, number] }[] = [
+  { n: [[71, 0.5], [76, 0.5], [78, 0.5], [79, 0.5], [76, 1]], len: 4, bass: [40, 47] },
+  { n: [[71, 0.5], [76, 0.5], [78, 0.5], [79, 0.5], [76, 1]], len: 4, bass: [40, 47] },
+  { n: [[71, 0.5], [76, 0.5], [78, 0.5], [79, 0.5], [78, 0.5], [76, 0.5], [71, 0.5], [78, 0.5], [76, 0.5], [71, 0.5], [71, 0.5], [71, 1]], len: 8, bass: [40, 47] },
+  { n: [[69, 0.5], [71, 0.5], [72, 0.5], [69, 1]], len: 4, bass: [45, 52] },
+  { n: [[72, 0.5], [71, 0.5], [69, 0.5], [71, 0.5], [67, 1]], len: 4, bass: [45, 52] },
+  { n: [[69, 0.5], [67, 0.5], [66, 0.5], [59, 0.5], [66, 0.5], [67, 0.5], [64, 2]], len: 8, bass: [47, 54] },
+];
+function lead(c: AudioContext, out: AudioNode, t: number, m: number, d: number) {
+  const g = c.createGain();
+  const f = c.createBiquadFilter();
+  f.type = "lowpass"; f.frequency.value = 2300;
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(0.5, t + 0.03);
+  g.gain.setTargetAtTime(0.32, t + 0.05, 0.12);
+  g.gain.setTargetAtTime(0, t + d * 0.92, 0.05);
+  const lfo = c.createOscillator(), lg = c.createGain();
+  lfo.frequency.value = 5.2; lg.gain.value = 4;
+  lfo.connect(lg);
+  for (const [type, det, mul, vol] of [["sawtooth", -7, 1, 0.5], ["sawtooth", 7, 1, 0.5], ["square", 0, 0.5, 0.22]] as const) {
+    const o = c.createOscillator(), og = c.createGain();
+    o.type = type; o.frequency.value = hz(m) * mul; o.detune.value = det;
+    lg.connect(o.detune);
+    og.gain.value = vol;
+    o.connect(og).connect(f);
+    o.start(t); o.stop(t + d + 0.3);
+  }
+  f.connect(g).connect(out);
+  lfo.start(t); lfo.stop(t + d + 0.3);
+}
+function pluck(c: AudioContext, out: AudioNode, t: number, m: number) {
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = "triangle"; o.frequency.value = hz(m);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.5, t + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + BEAT * 0.9);
+  o.connect(g).connect(out);
+  o.start(t); o.stop(t + BEAT);
+}
+function clap(c: AudioContext, out: AudioNode, t: number) {
+  if (!noiseBuf) return;
+  const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+  s.buffer = noiseBuf; f.type = "highpass"; f.frequency.value = 1500;
+  g.gain.setValueAtTime(0.18, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+  s.connect(f).connect(g).connect(out);
+  s.start(t); s.stop(t + 0.12);
+}
+function scheduleSong(c: AudioContext, out: AudioNode, t0: number) {
+  let t = t0;
+  for (let rep = 0; rep < 2; rep++) {
+    for (const L of LINES) {
+      let b = 0;
+      for (const [m, d] of L.n) { lead(c, out, t + b * BEAT, m + (rep ? 12 : 0), d * BEAT); b += d; }
+      for (let k = 0; k < L.len; k++) { pluck(c, out, t + k * BEAT, L.bass[k % 2]); if (k % 2) clap(c, out, t + k * BEAT); }
+      t += L.len * BEAT;
+    }
+  }
+  return t;
+}
+export function startMusic() {
+  const c = ac();
+  if (!c || !master || musicGain) return;
+  c.resume?.();
+  musicGain = c.createGain();
+  musicGain.gain.setValueAtTime(0, c.currentTime);
+  musicGain.gain.linearRampToValueAtTime(musicVol * 0.5, c.currentTime + 1.5);
+  musicGain.connect(master);
+  const out = musicGain;
+  const loop = (t0: number) => {
+    const end = scheduleSong(c, out, t0);
+    musicTimer = setTimeout(() => { if (musicGain === out) loop(c.currentTime + 1.2); }, Math.max(1000, (end - c.currentTime - 0.5) * 1000));
+  };
+  loop(c.currentTime + 0.3);
+}
+export function stopMusic() {
+  if (musicTimer) clearTimeout(musicTimer);
+  const g = musicGain, c = ctx;
+  musicGain = null;
+  if (g && c) { g.gain.cancelScheduledValues(c.currentTime); g.gain.setTargetAtTime(0, c.currentTime, 0.25); setTimeout(() => g.disconnect(), 1500); }
+}
+export function setMusicVolume(v: number) {
+  musicVol = v;
+  if (musicGain && ctx) musicGain.gain.setTargetAtTime(v * 0.5, ctx.currentTime, 0.1);
+}
+
 export const sfx = {
   shot(cls: string, vol = 1, silent = false) {
     if (silent) {

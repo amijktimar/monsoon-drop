@@ -15,5 +15,8 @@ npm run dev                  # http://localhost:3000
 ৩. Vercel এ GitHub রিপো import করুন, Environment Variables এ `DATABASE_URL` বসান, Deploy চাপুন।
 
 ## মডেল ও লাইসেন্স
-`public/models/` এর অবতার মডেল (Soldier, Michelle, Xbot) three.js এর উদাহরণ-ফাইল থেকে নেওয়া, যেগুলো Mixamo ভিত্তিক।
+`public/models/` এর অবতার মডেল (Soldier, Michelle, Xbot, Robot, ReadyPlayer) three.js এর উদাহরণ-ফাইল থেকে নেওয়া, যেগুলো Mixamo ভিত্তিক।
 বাজারে ছাড়ার আগে Adobe Mixamo এর শর্ত নিজে যাচাই করুন, অথবা নিজের মডেল দিয়ে বদলে নিন।
+
+## গানের নোট
+লবির গান "Bella Ciao" নামের ঐতিহ্যবাহী (অজ্ঞাতনামা) ইতালীয় লোকগানের সুর, যা কোডের ভেতরেই সিন্থেসাইজার দিয়ে বাজানো হয় (`src/game/sfx.ts`), কোনো রেকর্ডিং ফাইল ব্যবহার হয়নি।

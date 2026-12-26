@@ -87,7 +87,7 @@ export class Terrain {
     const rng = mulberry(this.map.seed * 7 + 3);
     const L = this.size / 2 - 120;
     const f: Feats = { hills: [], ponds: [] };
-    if (this.map.carve !== "river") f.canal = { ax: rng() < 0.5 ? "x" : "z", c: (rng() * 2 - 1) * L * 0.45, a: -L * 0.7, b: L * 0.7, w: 11 };
+    if (this.map.carve !== "river" && this.map.carve !== "dunes") f.canal = { ax: rng() < 0.5 ? "x" : "z", c: (rng() * 2 - 1) * L * 0.45, a: -L * 0.7, b: L * 0.7, w: 11 };
     const nearCanal = (x: number, z: number, pad: number) => !!f.canal && Math.abs((f.canal.ax === "x" ? z : x) - f.canal.c) < pad;
     for (let n = 0, t = 0; n < 5 && t < 200; t++) {
       const x = (rng() * 2 - 1) * L, z = (rng() * 2 - 1) * L, r = 40 + rng() * 30;
@@ -133,6 +133,9 @@ export class Terrain {
       const cz = 70 * Math.sin(x * 0.008 + m.seed) - 30;
       const d = Math.abs(z - cz);
       h -= 11 * (1 - smooth(9, 36, d));
+    } else if (m.carve === "dunes") {
+      const w = fbm(x * 0.01, z * 0.01, m.seed + 9, 2) * 6;
+      h += 3.4 * Math.abs(Math.sin((x * 0.9 + z * 0.45) * 0.045 + w)) + 1.6 * Math.abs(Math.sin((x * -0.4 + z * 0.8) * 0.07 + w * 0.7));
     } else if (m.carve === "lake") {
       const d = Math.hypot(x + 120, z - 140);
       h -= 42 * (1 - smooth(35, 100, d));

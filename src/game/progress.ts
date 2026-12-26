@@ -7,7 +7,7 @@ export const MISSIONS: { t: string; key: "played" | "kills" | "sec"; goal: numbe
   { t: "মোট ৩ মিনিট বেঁচে থাকুন", key: "sec", goal: 180, c: 100, g: 2 },
 ];
 export const todayMis = (m: Mis): Mis => (m.d === today() ? m : { ...MIS0, d: today(), got: [false, false, false] });
-export const DEFAULT: Profile = { coins: 300, gems: 10, xp: 0, char: "rafi", owned: ["rafi", "nila"], outfit: {}, ownedOutfits: [], guns: {}, charLvl: {}, streak: 0, lastClaim: "", gift: "", mis: MIS0, own: [], sel: { gun: "std", chute: "std", wall: "std" } };
+export const DEFAULT: Profile = { coins: 300, gems: 10, xp: 0, char: "rafi", owned: ["rafi", "nila", "robo"], outfit: {}, ownedOutfits: [], guns: {}, charLvl: {}, streak: 0, lastClaim: "", gift: "", mis: MIS0, own: [], sel: { gun: "std", chute: "std", wall: "std" } };
 const KEY = "md_profile_v1";
 export const MAXLV = 5;
 export const DAILY: { c?: number; g?: number }[] = [{ c: 100 }, { c: 150 }, { g: 5 }, { c: 250 }, { c: 300 }, { g: 10 }, { c: 600, g: 20 }];
@@ -16,7 +16,11 @@ export const today = () => day(new Date());
 export const level = (xp: number) => Math.floor(Math.sqrt(xp / 120)) + 1;
 export const lvlBase = (l: number) => (l - 1) * (l - 1) * 120;
 export function loadProfile(): Profile {
-  try { return { ...DEFAULT, ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch { return DEFAULT; }
+  try {
+    const pr = { ...DEFAULT, ...JSON.parse(localStorage.getItem(KEY) || "{}") } as Profile;
+    if (!pr.owned.includes("robo")) pr.owned = [...pr.owned, "robo"];
+    return pr;
+  } catch { return DEFAULT; }
 }
 export function saveProfile(p: Profile) { try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* ignore */ } }
 export const canClaim = (p: Profile) => p.lastClaim !== today();

@@ -80,6 +80,7 @@ export interface GameOptions {
   skins?: Skins;
   sens?: number;
   tps?: boolean;
+  difficulty?: "easy" | "normal" | "hard";
   testRenderer?: unknown;
 }
 
@@ -179,7 +180,16 @@ export class Player implements Actor, Body {
   jumpTime = 0;
 }
 
+const DIFF = {
+  easy: { skill: 0.55, react: 0.5, dmg: 0.5, speed: 0.8, hunt: 3 },
+  normal: { skill: 0.75, react: 0.3, dmg: 0.7, speed: 0.9, hunt: 5 },
+  hard: { skill: 1, react: 0, dmg: 1, speed: 1, hunt: 8 },
+};
+
 export class Game {
+  get diff() {
+    return DIFF[this.opts.difficulty ?? "normal"];
+  }
   opts: GameOptions;
   renderer: THREE.WebGLRenderer;
   camera: THREE.PerspectiveCamera;
@@ -797,6 +807,7 @@ export class Game {
     if (!target.alive) return;
     let d = amount * (head ? 2.0 : 1);
     if (target.isPlayer && this.opts.defense) d *= 1 - this.opts.defense;
+    if (target.isPlayer && src && !src.isPlayer) d *= this.diff.dmg;
     if (target.isPlayer && src && src !== target) this.dmgSrc.push({ x: src.x, z: src.z, t: 0 });
     if (head && target.helmet.lvl > 0) {
       const ab = d * HELM_RED[target.helmet.lvl];

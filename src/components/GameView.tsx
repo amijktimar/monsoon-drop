@@ -15,7 +15,7 @@ function fmt(t: number) {
 
 const DIRS = ["উ", "উ-পূ", "পূ", "দ-পূ", "দ", "দ-প", "প", "উ-প"];
 
-export default function GameView({ mapId, quality, name, onEnd, gunBonus, defense, skins, sens, lefty, btn, tps }: { mapId: string; quality: "high" | "low"; name: string; onEnd: (r: EndResult) => void; gunBonus?: Record<string, number>; defense?: number; skins?: Skins; sens?: number; lefty?: boolean; btn?: number; tps?: boolean }) {
+export default function GameView({ mapId, quality, name, onEnd, gunBonus, defense, skins, sens, lefty, btn, tps, difficulty }: { mapId: string; quality: "high" | "low"; name: string; onEnd: (r: EndResult) => void; gunBonus?: Record<string, number>; defense?: number; skins?: Skins; sens?: number; lefty?: boolean; btn?: number; tps?: boolean; difficulty?: "easy" | "normal" | "hard" }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const miniRef = useRef<HTMLCanvasElement>(null);
   const bigRef = useRef<HTMLCanvasElement>(null);
@@ -49,6 +49,7 @@ export default function GameView({ mapId, quality, name, onEnd, gunBonus, defens
           skins,
           sens,
           tps,
+          difficulty,
           onState: (s) => setHud(s),
           onEnd: (r) => endRef.current(r),
           onLock: (l) => setLocked(l),

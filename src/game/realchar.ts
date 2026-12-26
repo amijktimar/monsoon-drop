@@ -24,7 +24,7 @@ export async function preload(name: string) {
 }
 export const ready = (name: string) => !!cache[name];
 
-export interface RealInst { root: THREE.Group; mixer: THREE.AnimationMixer; actions: Record<string, THREE.AnimationAction>; cur?: string }
+export interface RealInst { pose?: () => void; root: THREE.Group; mixer: THREE.AnimationMixer; actions: Record<string, THREE.AnimationAction>; cur?: string }
 
 /** clone of the model, facing -z like the procedural rig, normalised to ~1.8 m with feet on y=0 */
 export function instance(name: string, tint?: number): RealInst | null {
@@ -32,15 +32,11 @@ export function instance(name: string, tint?: number): RealInst | null {
   if (!g) return null;
   const model = clone(g.scene) as THREE.Group;
   model.updateMatrixWorld(true);
-  let lo = Infinity, hi = -Infinity;
-  const v = new THREE.Vector3();
-  model.traverse((o) => {
-    if ((o as THREE.Bone).isBone) { o.getWorldPosition(v); lo = Math.min(lo, v.y); hi = Math.max(hi, v.y); }
-  });
-  const h = Math.max(0.01, (hi - lo) / 0.88);
+  const box = new THREE.Box3().setFromObject(model, true);
+  const h = Math.max(0.01, box.max.y - box.min.y);
   const k = 1.8 / h;
   model.scale.setScalar(k);
-  model.position.y = -(lo - 0.05 * h) * k;
+  model.position.y = -box.min.y * k;
   const root = new THREE.Group();
   root.add(model);
   model.rotation.y = name === "Soldier" ? 0 : Math.PI;
@@ -59,7 +55,12 @@ export function instance(name: string, tint?: number): RealInst | null {
   const mixer = new THREE.AnimationMixer(model);
   const actions: Record<string, THREE.AnimationAction> = {};
   for (const c of g.animations) actions[c.name.toLowerCase()] = mixer.clipAction(c);
-  return { root, mixer, actions };
+  const inst: RealInst = { root, mixer, actions };
+  if (name === "ReadyPlayer") {
+    const bones = findBones(model);
+    inst.pose = () => poseDown(root, bones);
+  }
+  return inst;
 }
 
 export function setAnim(r: { actions?: Record<string, THREE.AnimationAction>; cur?: string }, name: string) {
@@ -113,4 +114,17 @@ export function placeGun(gun: THREE.Object3D, b: Record<string, THREE.Object3D>,
   rh.getWorldPosition(gun.position);
   gun.position.add(new THREE.Vector3(0.14, 0.04, 0.02).applyQuaternion(qa));
   gun.quaternion.copy(qa);
+}
+
+/** relaxed standing arms for models that ship without animations */
+export function poseDown(root: THREE.Object3D, b: Record<string, THREE.Object3D>) {
+  const { leftarm: la, leftforearm: lf, lefthand: lh, rightarm: ra, rightforearm: rf, righthand: rh } = b;
+  if (!la || !lf || !lh || !ra || !rf || !rh) return;
+  const q = new THREE.Quaternion();
+  root.getWorldQuaternion(q);
+  const D = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z).normalize().applyQuaternion(q);
+  aimBone(la, lf, D(-0.16, -1, -0.03));
+  aimBone(lf, lh, D(-0.06, -1, -0.12));
+  aimBone(ra, rf, D(0.16, -1, -0.03));
+  aimBone(rf, rh, D(0.06, -1, -0.12));
 }

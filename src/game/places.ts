@@ -24,4 +24,10 @@ export const PLACES: Record<string, { name: string; type: PoiType }[]> = {
     { name: "মনসুন স্কুল", type: "school" }, { name: "কোস্ট কারখানা", type: "factory" }, { name: "লাইটহাউস পয়েন্ট", type: "lighthouse" },
     { name: "রঙিন গ্রাম", type: "village" }, { name: "বেলাভূমি খামার", type: "farm" },
   ],
+  desert: [
+    { name: "মরু বাজার", type: "market" }, { name: "ওয়েসিস রিসোর্ট", type: "resort" }, { name: "তেল শোধনাগার", type: "factory" },
+    { name: "পুরোনো কেল্লা", type: "fort" }, { name: "বেদুইন ক্যাম্প", type: "camp" }, { name: "ক্যারাভান ঘাঁটি", type: "port" },
+    { name: "মরুগ্রাম", type: "village" }, { name: "আকাশ টাওয়ার", type: "tower" }, { name: "মরু হাসপাতাল", type: "hospital" },
+    { name: "খেজুর খামার", type: "farm" }, { name: "পাথুরে স্কুল", type: "school" },
+  ],
 };
